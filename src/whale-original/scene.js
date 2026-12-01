@@ -5507,14 +5507,27 @@ void main(){${fragment}
       return m;
     };
     const shapeTexture = (size, draw) => {
-      const c = host.createCanvas();
-      c.width = c.height = size;
-      draw(c.getContext("2d"), size);
-      const t = host.canvasTexture(THREE2, c);
-      t.colorSpace = THREE2.SRGBColorSpace;
-      t.anisotropy = 4;
-      textures.add(t);
-      return t;
+      try {
+        const c = host.createCanvas();
+        c.width = c.height = size;
+        draw(c.getContext("2d"), size);
+        const t = host.canvasTexture(THREE2, c);
+        t.colorSpace = THREE2.SRGBColorSpace;
+        t.anisotropy = 4;
+        textures.add(t);
+        return t;
+      } catch (_err) {
+        const t = new THREE2.DataTexture(
+          new Uint8Array([255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255, 0]),
+          2,
+          2,
+          THREE2.RGBAFormat
+        );
+        t.colorSpace = THREE2.SRGBColorSpace;
+        t.needsUpdate = true;
+        textures.add(t);
+        return t;
+      }
     };
     const stoneMap = shapeTexture(512, (c, n) => {
       c.fillStyle = "#bfc6cd";

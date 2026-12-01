@@ -620,8 +620,7 @@ export function createOriginalVisual(THREE, host, spaceCanvas, canvas, width0, h
     const predicted = engine.previewLanding((host.now() - inputStartedAt) / 1000),
       q = project(predicted.x, predicted.z, predicted.y + 2),
       origin = project(engine.player.x, engine.player.z, 72);
-    const breakfast = engine.level?.id === 1;
-    const color = breakfast ? predicted.onTarget ? '#076677' : '#053c43' : predicted.onTarget ? '#087e79' : '#9c6a31';
+    const color = predicted.onTarget ? '#087e79' : '#9c6a31';
     ctx.save();
     ctx.globalAlpha = .84;
     ctx.strokeStyle = color;
@@ -633,10 +632,10 @@ export function createOriginalVisual(THREE, host, spaceCanvas, canvas, width0, h
     ctx.stroke();
     ctx.setLineDash([]);
     ellipse(q.x, q.y, 20 * unit, 10 * unit, 'rgba(244,252,239,.25)', color, 1.35 * unit);
-    ellipse(q.x, q.y, 4.5 * unit, 2.4 * unit, breakfast ? '#00fff7' : color, breakfast ? color : undefined, unit);
+    ellipse(q.x, q.y, 4.5 * unit, 2.4 * unit, color, undefined, unit);
     ctx.font = '650 ' + Math.max(10, 12 * unit) + 'px system-ui';
     ctx.textAlign = 'center';
-    const label = breakfast || predicted.uncertain ? '预计落点' : predicted.perfect ? '正中中心' : predicted.onTarget ? '可以落台' : '调整力度';
+    const label = predicted.uncertain ? '预计落点' : predicted.perfect ? '正中中心' : predicted.onTarget ? '可以落台' : '调整力度';
     const labelY = q.y - 18 * unit,
       pad = 6 * unit,
       w = ctx.measureText(label).width + pad * 2,
