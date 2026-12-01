@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>鲸鲸跳一跳 · 四关重制本地预览</title>
+  <link rel="stylesheet" href="./local-ui.css" />
+</head>
+<body>
+  <div class="preview-bar" id="preview-bar">
+    <span class="preview-title">本地预览（遵守 Interest Card 约束）</span>
+    <div class="preview-actions">
+      <button data-mode="landing" class="bar-btn active">落地页 390×844</button>
+      <button data-mode="card" class="bar-btn">Feed 卡试玩</button>
+      <span class="bar-sep"></span>
+      <button data-level="1" class="bar-btn">1 南极</button>
+      <button data-level="2" class="bar-btn">2 建筑</button>
+      <button data-level="3" class="bar-btn">3 零号</button>
+      <button data-level="4" class="bar-btn">4 实验室</button>
+      <span class="bar-sep"></span>
+      <button id="btn-map-top" class="bar-btn">世界地图</button>
+      <button id="btn-finale" class="bar-btn">触发终局</button>
+    </div>
+  </div>
+
+  <div class="device-wrap">
+    <div class="phone-shell" id="phone-shell">
+      <div class="card-host-header" id="card-host-header" hidden>
+        <div class="card-host-pill">抖音精选 · 鲸鲸跳一跳（Feed 试玩预览）</div>
+      </div>
+
+      <div class="stage-box" id="stage-box">
+        <canvas id="whale-game-canvas"></canvas>
+        <canvas id="whale-overlay-canvas"></canvas>
+
+        <!-- Landing HUD -->
+        <div class="hud-top" id="hud-top">
+          <div class="hud-row">
+            <div class="hud-station-card">
+              <div class="hud-eyebrow" id="hud-eyebrow">✳ LAT -64.8° // ANT-01</div>
+              <div class="hud-badge" id="hud-level-badge">第 1 站 · 世界尽头的南极半岛</div>
+            </div>
+            <div class="hud-top-btns">
+              <button class="hud-icon-btn" id="btn-map">地图</button>
+              <button class="hud-icon-btn" id="btn-restart">重开</button>
+            </div>
+          </div>
+          <div class="hud-score-bar">
+            <div class="score-pill">
+              <span class="score-label">SCORE</span>
+              <span class="score-val" id="hud-score">0 分</span>
+              <span class="combo-badge" id="combo-badge" hidden>×2</span>
+            </div>
+            <div class="goal-wrap" id="goal-wrap">
+              <div class="goal-meta">
+                <span id="hud-goal">0 / 12 跳</span>
+                <span class="metric accent" id="hud-status">准备起跳</span>
+              </div>
+              <div class="goal-bar-track">
+                <div class="goal-bar-ghost" id="goal-bar-ghost"></div>
+                <div class="goal-bar-fill" id="goal-bar-fill"></div>
+                <div class="goal-bar-ticks"></div>
+              </div>
+            </div>
+          </div>
+          <div class="hud-feedback" id="hud-feedback" hidden></div>
+        </div>
+
+        <!-- Card Mode Header (Lynx-safe: no backdrop-filter / clip-path) -->
+        <div class="card-head" id="card-head" hidden>
+          <div class="card-eyebrow" id="card-eyebrow">✳ ANT-01 // 5-HOP TRIAL</div>
+          <div class="card-head-title">
+            <span class="card-station">第 1 站</span>
+            <span id="card-world-name">世界尽头的南极半岛</span>
+            <span class="card-score-tag" id="card-score">0 分</span>
+          </div>
+          <div class="card-hud-line">
+            <span id="card-hops">0 / 5 跳</span>
+            <span id="card-perfect">0 完美</span>
+          </div>
+          <div class="card-rule"></div>
+          <div class="card-pips" id="card-pips" aria-label="试玩进度">
+            <div class="card-pip current" data-hop="1"><span class="pip-num">1</span></div>
+            <div class="card-pip" data-hop="2"><span class="pip-num">2</span></div>
+            <div class="card-pip" data-hop="3"><span class="pip-num">3</span></div>
+            <div class="card-pip milestone" data-hop="4"><span class="pip-num">4</span><span class="pip-tag">企鹅</span></div>
+            <div class="card-pip" data-hop="5"><span class="pip-num">5</span></div>
+          </div>
+        </div>
+
+        <!-- Bottom Controls -->
+        <div class="hud-bottom" id="hud-bottom">
+          <div class="bottom-row">
+            <button class="ability-btn" id="btn-ability" hidden>
+              <span class="ability-icon" id="ability-icon">⚡</span>
+              <span class="ability-copy">
+                <span class="ability-name" id="ability-name">弹簧救场</span>
+                <span class="ability-uses" id="ability-uses">×2</span>
+              </span>
+            </button>
+            <div class="charge-panel" id="charge-panel">
+              <div class="charge-header">
+                <span class="charge-msg" id="charge-msg">按住画面或空格蓄力，松手跳跃</span>
+                <span class="charge-pct" id="charge-pct">0%</span>
+              </div>
+              <div class="charge-track">
+                <div class="charge-trail" id="charge-trail"></div>
+                <div class="charge-fill" id="charge-fill"></div>
+                <div class="charge-ticks"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Loading Overlay (Mini-Whale Hopping Progress) -->
+        <div class="overlay-screen loading-screen" id="loading-screen">
+          <div class="loading-box">
+            <div class="loading-label">NOW LOADING <span class="loading-dots">...</span></div>
+            <div class="loading-track-stage">
+              <div class="loading-runner" id="loading-runner">
+                <img class="loading-mini-whale" src="./assets/base/loading-profile.webp" alt="loading" />
+              </div>
+              <div class="loading-finish" id="loading-finish">✳</div>
+              <div class="loading-bar-frame">
+                <div class="loading-bar-fill" id="loading-bar-fill"></div>
+              </div>
+            </div>
+            <div class="loading-meta">
+              <span class="loading-station" id="loading-title">第 1 站 · 世界尽头的南极半岛</span>
+              <span class="loading-pct" id="loading-sub">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card Trial End Overlay (Lynx-safe) -->
+        <div class="overlay-screen card-end-screen" id="card-end-screen" hidden>
+          <div class="card-end-box">
+            <div class="overlay-kicker" id="card-end-kicker">✳ FEED PREVIEW // 5 HOPS COMPLETE</div>
+            <div class="overlay-title" id="card-end-title">试玩意犹未尽？</div>
+            <div class="card-rule"></div>
+            <div class="overlay-sub card-end-sub" id="card-end-sub">
+              <span class="end-line-stats" id="card-end-stats">已完成 5 跳 · 7 分 · 完美 2</span>
+              <span class="end-line-cta" id="card-end-cta">展开继续四站冒险</span>
+            </div>
+            <div class="result-actions card-end-actions">
+              <button class="secondary-btn bracket-btn" id="btn-card-retry">再试一次</button>
+              <button class="primary-btn" id="btn-expand-landing">展开完整游戏</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Result Overlay -->
+        <div class="overlay-screen result-screen" id="result-screen" hidden>
+          <div class="result-card">
+            <div class="overlay-kicker" id="result-badge">✳ MISSION COMPLETE // STAGE 01</div>
+            <div class="result-title" id="result-title">世界尽头的南极半岛</div>
+            <div class="card-rule"></div>
+            <div class="result-stats" id="result-stats"></div>
+            <div class="creator-card" id="creator-card"></div>
+            <div class="card-rule"></div>
+            <div class="result-actions">
+              <button class="secondary-btn bracket-btn" id="btn-result-retry">再玩一次</button>
+              <button class="primary-btn" id="btn-result-next">下一站</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- World Map Modal -->
+        <div class="overlay-screen map-screen" id="map-screen" hidden>
+          <div class="map-panel">
+            <div class="map-header">
+              <div class="map-title-group">
+                <div class="overlay-kicker">✳ JOURNEY MAP // 4 STATIONS</div>
+                <div class="map-title">鲸鲸的四站旅程</div>
+              </div>
+              <button class="hud-icon-btn" id="btn-map-close">关闭</button>
+            </div>
+            <div class="card-rule"></div>
+            <div class="map-grid" id="map-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-host-footer" id="card-host-footer" hidden>
+        <button class="primary-btn full-btn" id="btn-card-cta">展开完整游戏</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./local-ui.js"></script>
+</body>
+</html>
